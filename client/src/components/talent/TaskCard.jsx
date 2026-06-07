@@ -1,4 +1,5 @@
 ﻿import { claimTask } from '../../api/talent';
+import MDEditor from '@uiw/react-md-editor';
 
 const STATUS_CLASS = {
   Open:      'status-badge-Open',
@@ -34,7 +35,9 @@ const TaskCard = ({ task, showClaimButton = false, onClaimed }) => {
 
       
       {task.description && (
-        <p className="text-[13px] text-text-muted leading-relaxed">{task.description}</p>
+        <div className="text-[13px] text-text-muted leading-relaxed" data-color-mode="dark">
+          <MDEditor.Markdown source={task.description} style={{ background: 'transparent', color: 'inherit', fontSize: '13px' }} />
+        </div>
       )}
 
       {/* Meta row */}

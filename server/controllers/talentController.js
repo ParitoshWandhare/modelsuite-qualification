@@ -36,20 +36,23 @@ const getMyTasks = async (req, res) => {
 // @access Talent
 const claimTask = async (req, res) => {
   try {
-    // Two talents can both pass the status === 'Open' check before either saves,
-    // then both write Claimed. Proper fix: findOneAndUpdate({ _id, status: 'Open' })
-    const task = await Task.findById(req.params.id);
+    // Atomic find-and-update: the filter { _id, status: 'Open' } and the update
+    // happen in a single MongoDB operation, so two simultaneous requests cannot
+    // both succeed — only the first one will find a document matching status:'Open'.
+    const task = await Task.findOneAndUpdate(
+      { _id: req.params.id, status: 'Open' },
+      { status: 'Claimed', assignedTo: req.user._id },
+      { new: true }
+    );
 
     if (!task) {
-      return res.status(404).json({ message: 'Task not found' });
-    }
-
-    if (task.status !== 'Open') {
+      // Either the task doesn't exist or it was already claimed by someone else.
+      const exists = await Task.exists({ _id: req.params.id });
+      if (!exists) {
+        return res.status(404).json({ message: 'Task not found' });
+      }
       return res.status(400).json({ message: 'Task is no longer available' });
     }
-    task.status = 'Claimed';
-    task.assignedTo = req.user._id;
-    await task.save();
 
     res.json(task);
   } catch (error) {
